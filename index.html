@@ -124,7 +124,7 @@ function render(){
   matches.forEach(({item,ii})=>{
    const id=idFor(gi,ii);const row=document.createElement("div");row.className="topic"+(isDone(id)?" done":"");
    const cb=document.createElement("input");cb.type="checkbox";cb.id=id;cb.checked=isDone(id);
-   cb.addEventListener("change",()=>{saved[id]=cb.checked;localStorage.setItem(key,JSON.stringify(saved));render();updateStats()});
+   cb.addEventListener("change",()=>{saved[id]=cb.checked;localStorage.setItem(key,JSON.stringify(saved));row.classList.toggle("done",cb.checked);const nowDone=g.items.filter((_,index)=>isDone(idFor(gi,index))).length;count.textContent=nowDone+"/"+g.items.length+" done";updateStats()});
    const label=document.createElement("label");label.htmlFor=id;label.textContent=item;
    row.append(cb,label);list.append(row);
   });
