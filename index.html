@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Machine Learning Topic Sorter</title>
+<style>
+:root{--bg:#0b1220;--panel:#121d30;--panel2:#17243a;--text:#eef4ff;--muted:#9fb0c9;--line:#2b3b55;--accent:#8b9cff;--done:#45d6a1}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 10% 0%,#1a2c49 0,transparent 32rem),var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{width:min(100% - 32px,920px);margin:auto;padding:34px 0 60px}
+.hero{padding:28px 24px 24px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(135deg,#1c2b48,#142038 70%);box-shadow:0 18px 55px #0004}
+.kicker{color:#aebcff;text-transform:uppercase;letter-spacing:.14em;font-size:.75rem;font-weight:800}
+h1{font-size:clamp(2rem,6vw,3.25rem);line-height:1.08;margin:10px 0 12px;letter-spacing:-.04em}
+.sub{color:#c1cde0;max-width:650px;margin:0}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.stat{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:14px;padding:10px 14px;min-width:110px}
+.stat b{display:block;font-size:1.25rem}.stat span{color:#bdc9dc;font-size:.78rem}
+.progress-shell{height:10px;background:#ffffff18;border-radius:99px;overflow:hidden;margin-top:18px}.progress{height:100%;width:0;background:linear-gradient(90deg,#8b9cff,#45d6a1);border-radius:99px;transition:width .25s}
+.progress-label{display:flex;justify-content:space-between;color:#c1cde0;font-size:.83rem;margin-top:8px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 16px}
+input[type=search]{flex:1;min-width:190px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:13px;padding:13px 15px;font:inherit;outline:none}
+input[type=search]:focus{border-color:#9aaaff;box-shadow:0 0 0 3px #8b9cff25}
+button{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:13px;padding:11px 15px;background:var(--panel2);color:var(--text);cursor:pointer}
+button.active{background:#35446e;border-color:#7d8fff}button:hover{filter:brightness(1.15)}
+.groups{display:grid;gap:14px}
+.group{--tone:#8b9cff;--soft:#8b9cff18;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--tone);border-radius:18px;overflow:hidden}
+.group summary{list-style:none;cursor:pointer;padding:17px 18px;display:flex;align-items:center;gap:12px}
+.group summary::-webkit-details-marker{display:none}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--tone);flex:none;box-shadow:0 0 0 5px var(--soft)}
+.group-title{font-weight:800;flex:1}.count{font-size:.8rem;color:var(--muted);white-space:nowrap}
+.chevron{color:var(--muted);transition:transform .2s}details[open] .chevron{transform:rotate(180deg)}
+.items{padding:0 18px 16px 42px;display:grid;gap:8px}
+.topic{display:flex;align-items:flex-start;gap:11px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid transparent}
+.topic:hover{border-color:color-mix(in srgb,var(--tone),transparent 55%)}
+.topic input{appearance:none;width:19px;height:19px;margin:2px 0 0;flex:none;border:2px solid var(--tone);border-radius:6px;cursor:pointer;position:relative;background:transparent}
+.topic input:checked{background:var(--tone)}
+.topic input:checked:after{content:"✓";position:absolute;inset:-2px 0 0;color:#101827;font-weight:900;text-align:center;font-size:14px}
+.topic label{cursor:pointer;flex:1}.topic.done label{text-decoration:line-through;color:var(--muted)}
+.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px}
+.note{color:var(--muted);font-size:.85rem;margin:18px 2px 0}
+footer{text-align:center;color:#8092ad;font-size:.8rem;margin-top:28px}
+@media(max-width:560px){.wrap{width:min(100% - 22px,920px);padding-top:16px}.hero{padding:23px 18px}.items{padding-left:16px;padding-right:12px}.group summary{padding:15px 14px}.count{font-size:.72rem}.stat{min-width:calc(33.33% - 8px);flex:1}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="hero">
+<div class="kicker">Your personal study tracker</div>
+<h1>Machine Learning<br>Topic Sorter</h1>
+<p class="sub">A topic-wise roadmap made from your syllabus. Related concepts are grouped together and kept in the original syllabus sequence — without module labels.</p>
+<div class="stats">
+<div class="stat"><b id="total">0</b><span>Total topics</span></div>
+<div class="stat"><b id="completed">0</b><span>Completed</span></div>
+<div class="stat"><b id="remaining">0</b><span>Remaining</span></div>
+</div>
+<div class="progress-shell"><div class="progress" id="progress"></div></div>
+<div class="progress-label"><span>Study progress</span><strong id="percent">0%</strong></div>
+</header>
+<section class="toolbar" aria-label="Topic controls">
+<input id="search" type="search" placeholder="Search a topic..." aria-label="Search topics">
+<button id="allBtn" class="active" type="button">All topics</button>
+<button id="todoBtn" type="button">To study</button>
+<button id="doneBtn" type="button">Completed</button>
+</section>
+<section class="groups" id="groups" aria-live="polite"></section>
+<p class="note">Your checked topics are saved automatically in this browser on this device. Clearing browser data may reset your progress.</p>
+<footer>Built from the Machine Learning syllabus you shared · Keep going, one topic at a time ✨</footer>
+</main>
+<script>
+const groups = [
+{title:"Machine Learning Foundations & Learning Paradigms",tone:"#8b9cff",items:["Machine Learning vs. Traditional Programming","Machine Learning Paradigms: Supervised Learning","Semi-Supervised Learning","Unsupervised Learning","Reinforcement Learning"]},
+{title:"Parameter Estimation & Bayesian Learning",tone:"#b18cff",items:["Maximum Likelihood Estimation (MLE)","Maximum A Posteriori Estimation (MAP)","Bayesian Formulation"]},
+{title:"Supervised Learning: Problem Formulation & Optimization",tone:"#43c6c9",items:["Feature Representation","Problem Formulation","Role of Loss Functions","Optimization"]},
+{title:"Regression",tone:"#49c99a",items:["Linear Regression with One Variable","Linear Regression with Multiple Variables","Gradient Descent Method","Matrix Method"]},
+{title:"Classification Algorithms",tone:"#f0a65a",items:["Logistic Regression","Naïve Bayes","K-Nearest Neighbours (KNN)","Decision Trees – ID3"]},
+{title:"Generalization, Overfitting & Regularization",tone:"#ee829d",items:["Generalization","Overfitting","LASSO Regularization","RIDGE Regularization","Training, Testing and Validation"]},
+{title:"Model Evaluation Measures",tone:"#e0c45b",items:["Classification Metrics: Precision, Recall and Accuracy","F-Measure","Receiver Operating Characteristic Curve (ROC)","Area Under the Curve (AUC)","Regression Metrics: Mean Absolute Error (MAE)","Root Mean Squared Error (RMSE)","R Squared / Coefficient of Determination"]},
+{title:"Support Vector Machines (SVM)",tone:"#69a8ef",items:["Linear SVM","Hyperplane","Maximum Margin Hyperplane","Non-Linear SVM","Kernels for Learning Non-Linear Functions"]},
+{title:"Neural Networks",tone:"#b48be8",items:["Perceptron","Neural Network","Multilayer Feed-Forward Network","Activation Functions: Sigmoid, ReLU and Tanh","Backpropagation Algorithm"]},
+{title:"Unsupervised Learning & Clustering",tone:"#55c5ad",items:["Similarity Measures","Hierarchical Clustering","Agglomerative Clustering","Partitional Clustering","K-Means Clustering"]},
+{title:"Dimensionality Reduction",tone:"#8ebc67",items:["Principal Component Analysis (PCA)","Multidimensional Scaling"]},
+{title:"Ensemble & Resampling Methods",tone:"#e69b62",items:["Ensemble Methods","Bagging","Boosting","Resampling Methods","Bootstrapping","Cross-Validation"]},
+{title:"Bias–Variance Tradeoff",tone:"#e58bb8",items:["Practical Aspects: Bias–Variance Tradeoff"]}
+];
+const key="ml-topic-sorter-progress-v1";
+let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){saved={}}
+let mode="all";
+const groupsEl=document.getElementById("groups");
+const total=groups.reduce((n,g)=>n+g.items.length,0);
+function idFor(g,i){return "g"+g+"t"+i}
+function isDone(id){return saved[id]===true}
+function updateStats(){
+ const done=Object.values(saved).filter(Boolean).length;
+ const pct=Math.round(done/total*100);
+ document.getElementById("total").textContent=total;
+ document.getElementById("completed").textContent=done;
+ document.getElementById("remaining").textContent=total-done;
+ document.getElementById("percent").textContent=pct+"%";
+ document.getElementById("progress").style.width=pct+"%";
+}
+function render(){
+ const q=document.getElementById("search").value.trim().toLowerCase();
+ groupsEl.innerHTML="";
+ let visible=0;
+ groups.forEach((g,gi)=>{
+  const matches=g.items.map((item,ii)=>({item,ii})).filter(x=>
+   x.item.toLowerCase().includes(q) &&
+   (mode==="all" || (mode==="done"?isDone(idFor(gi,x.ii)):!isDone(idFor(gi,x.ii))))
+  );
+  if(!matches.length)return;
+  visible+=matches.length;
+  const details=document.createElement("details");details.className="group";details.open=!!q;
+  details.style.setProperty("--tone",g.tone);details.style.setProperty("--soft",g.tone+"18");
+  const summary=document.createElement("summary");
+  const dot=document.createElement("span");dot.className="dot";
+  const title=document.createElement("span");title.className="group-title";title.textContent=g.title;
+  const count=document.createElement("span");count.className="count";
+  const groupDone=g.items.filter((_,ii)=>isDone(idFor(gi,ii))).length;
+  count.textContent=groupDone+"/"+g.items.length+" done";
+  const chev=document.createElement("span");chev.className="chevron";chev.textContent="⌄";
+  summary.append(dot,title,count,chev);details.append(summary);
+  const list=document.createElement("div");list.className="items";
+  matches.forEach(({item,ii})=>{
+   const id=idFor(gi,ii);const row=document.createElement("div");row.className="topic"+(isDone(id)?" done":"");
+   const cb=document.createElement("input");cb.type="checkbox";cb.id=id;cb.checked=isDone(id);
+   cb.addEventListener("change",()=>{saved[id]=cb.checked;localStorage.setItem(key,JSON.stringify(saved));render();updateStats()});
+   const label=document.createElement("label");label.htmlFor=id;label.textContent=item;
+   row.append(cb,label);list.append(row);
+  });
+  details.append(list);groupsEl.append(details);
+ });
+ if(!visible){const e=document.createElement("div");e.className="empty";e.textContent="No matching topics. Try another search or filter.";groupsEl.append(e)}
+}
+function setMode(next){
+ mode=next;
+ [["allBtn","all"],["todoBtn","todo"],["doneBtn","done"]].forEach(([id,m])=>document.getElementById(id).classList.toggle("active",mode===m));
+ render();
+}
+document.getElementById("search").addEventListener("input",render);
+document.getElementById("allBtn").addEventListener("click",()=>setMode("all"));
+document.getElementById("todoBtn").addEventListener("click",()=>setMode("todo"));
+document.getElementById("doneBtn").addEventListener("click",()=>setMode("done"));
+updateStats();render();
+</script>
+</body>
+</html>
