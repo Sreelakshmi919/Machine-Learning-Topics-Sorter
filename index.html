@@ -25,11 +25,10 @@ button{font:inherit;font-weight:700;border:1px solid var(--line);border-radius:1
 button.active{background:#35446e;border-color:#7d8fff}button:hover{filter:brightness(1.15)}
 .groups{display:grid;gap:14px}
 .group{--tone:#8b9cff;--soft:#8b9cff18;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--tone);border-radius:18px;overflow:hidden}
-.group summary{list-style:none;cursor:pointer;padding:17px 18px;display:flex;align-items:center;gap:12px}
-.group summary::-webkit-details-marker{display:none}
+.group-header{padding:17px 18px;display:flex;align-items:center;gap:12px}
 .dot{width:12px;height:12px;border-radius:50%;background:var(--tone);flex:none;box-shadow:0 0 0 5px var(--soft)}
 .group-title{font-weight:800;flex:1}.count{font-size:.8rem;color:var(--muted);white-space:nowrap}
-.chevron{color:var(--muted);transition:transform .2s}details[open] .chevron{transform:rotate(180deg)}
+
 .items{padding:0 18px 16px 42px;display:grid;gap:8px}
 .topic{display:flex;align-items:flex-start;gap:11px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid transparent}
 .topic:hover{border-color:color-mix(in srgb,var(--tone),transparent 55%)}
@@ -40,7 +39,7 @@ button.active{background:#35446e;border-color:#7d8fff}button:hover{filter:bright
 .empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px}
 .note{color:var(--muted);font-size:.85rem;margin:18px 2px 0}
 footer{text-align:center;color:#8092ad;font-size:.8rem;margin-top:28px}
-@media(max-width:560px){.wrap{width:min(100% - 22px,920px);padding-top:16px}.hero{padding:23px 18px}.items{padding-left:16px;padding-right:12px}.group summary{padding:15px 14px}.count{font-size:.72rem}.stat{min-width:calc(33.33% - 8px);flex:1}}
+@media(max-width:560px){.wrap{width:min(100% - 22px,920px);padding-top:16px}.hero{padding:23px 18px}.items{padding-left:16px;padding-right:12px}.group-header{padding:15px 14px}.count{font-size:.72rem}.stat{min-width:calc(33.33% - 8px);flex:1}}
 </style>
 </head>
 <body>
@@ -110,16 +109,15 @@ function render(){
   );
   if(!matches.length)return;
   visible+=matches.length;
-  const details=document.createElement("details");details.className="group";details.open=!!q;
+  const details=document.createElement("section");details.className="group";
   details.style.setProperty("--tone",g.tone);details.style.setProperty("--soft",g.tone+"18");
-  const summary=document.createElement("summary");
+  const summary=document.createElement("div");summary.className="group-header";
   const dot=document.createElement("span");dot.className="dot";
   const title=document.createElement("span");title.className="group-title";title.textContent=g.title;
   const count=document.createElement("span");count.className="count";
   const groupDone=g.items.filter((_,ii)=>isDone(idFor(gi,ii))).length;
   count.textContent=groupDone+"/"+g.items.length+" done";
-  const chev=document.createElement("span");chev.className="chevron";chev.textContent="⌄";
-  summary.append(dot,title,count,chev);details.append(summary);
+  summary.append(dot,title,count);details.append(summary);
   const list=document.createElement("div");list.className="items";
   matches.forEach(({item,ii})=>{
    const id=idFor(gi,ii);const row=document.createElement("div");row.className="topic"+(isDone(id)?" done":"");
